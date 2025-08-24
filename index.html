@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>清新理财笔记</title>
+  <style>
+    :root {
+      --primary-color: #64b5f6;
+      --secondary-color: #81c784;
+      --accent-color: #ffb74d;
+      --background-color: #f5f9ff;
+      --card-bg: #ffffff;
+      --text-color: #333333;
+      --border-color: #e0e0e0;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Verdana, sans-serif; }
+    body { background: var(--background-color); color: var(--text-color); line-height: 1.6; padding: 20px; }
+    header { text-align: center; margin-bottom: 20px; padding: 15px; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); color: #fff; border-radius: 12px; box-shadow: var(--shadow); }
+    h1 { font-size: 2.2em; margin-bottom: 5px; }
+    .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; max-width: 1400px; margin: 0 auto; }
+    .card { background: var(--card-bg); border-radius: 10px; padding: 20px; box-shadow: var(--shadow); transition: .3s; }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+    .card h2 { color: var(--primary-color); margin-bottom: 15px; padding-bottom: 5px; border-bottom: 2px solid var(--border-color); font-size: 1.3em; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card h2 .right-actions { display: inline-flex; gap: 6px; }
+    .input-group { margin-bottom: 12px; }
+    label { display: block; margin-bottom: 4px; font-weight: 500; }
+    input, textarea, select { width: 100%; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 1em; }
+    textarea { min-height: 80px; resize: vertical; }
+    button { background: var(--primary-color); color: #fff; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: .85em; font-weight: 500; transition: .3s; }
+    button:hover { background: #42a5f5; }
+    .summary-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border-color); font-size: .95em; }
+    .summary-item:last-child { border-bottom: none; }
+    .positive { color: #4caf50; }
+    .negative { color: #f44336; }
+    .entry { background: #f9f9f9; border-left: 4px solid var(--accent-color); padding: 10px; margin-bottom: 10px; border-radius: 0 6px 6px 0; font-size: .95em; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .entry-text { flex: 1; }
+    .meta { font-size: 0.8em; color: #666; margin-top: 4px; }
+    .quote { margin-top: 12px; font-style: italic; color: #555; background: #fdfdfd; border-left: 4px solid var(--secondary-color); padding: 10px; border-radius: 0 6px 6px 0; min-height: 40px; }
+    footer { text-align: center; margin-top: 25px; padding: 10px; color: #666; font-size: .85em; }
+    .danger { background: #ef5350; } .danger:hover { background: #e53935; }
+    .ghost { background: transparent; color: var(--primary-color); border: 1px dashed var(--primary-color); }
+    @media (max-width: 480px) {
+      body { padding: 10px; }
+      header { padding: 12px; }
+      h1 { font-size: 1.8em; }
+      .card { padding: 15px; }
+      input, textarea, button { font-size: 0.9em; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>💰 清新理财笔记</h1>
+    <p>日收支 · 月收支 · 存钱计划 · 理财心得</p>
+  </header>
+
+  <div class="container">
+    <!-- 📅 今日日期时间 -->
+    <div class="card">
+      <h2>📅 今日日期时间</h2>
+      <div id="datetime"></div>
+    </div>
+
+    <!-- 日收支 -->
+    <div class="card">
+      <h2>
+        📅 日收支
+        <span class="right-actions">
+          <button class="danger" onclick="clearAllDay()">🗑️ 批量删除</button>
+        </span>
+      </h2>
+      <div class="input-group">
+        <label>类型</label>
+        <select id="day-type"><option value="income">收入</option><option value="expense">支出</option></select>
+      </div>
+      <div class="input-group">
+        <label>金额</label>
+        <input type="number" id="day-amount" placeholder="输入金额">
+      </div>
+      <div class="input-group">
+        <label>备注</label>
+        <input type="text" id="day-desc" placeholder="输入备注">
+      </div>
+      <button onclick="addDayRecord()">➕ 添加日记录</button>
+      <div id="day-summary" style="margin-top:8px;"></div>
+      <div id="day-list" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- 月收支 -->
+    <div class="card">
+      <h2>
+        📆 月收支
+        <span class="right-actions">
+          <button class="danger" onclick="clearAllMonth()">🗑️ 批量删除</button>
+        </span>
+      </h2>
+      <div class="input-group">
+        <label>类型</label>
+        <select id="month-type"><option value="income">收入</option><option value="expense">支出</option></select>
+      </div>
+      <div class="input-group">
+        <label>金额</label>
+        <input type="number" id="month-amount" placeholder="输入金额">
+      </div>
+      <div class="input-group">
+        <label>备注</label>
+        <input type="text" id="month-desc" placeholder="输入备注">
+      </div>
+      <button onclick="addMonthRecord()">➕ 添加月记录</button>
+      <div id="month-summary" style="margin-top:8px;"></div>
+      <div id="month-list" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- 存钱计划 -->
+    <div class="card">
+      <h2>🏦 存钱计划</h2>
+      <div class="input-group">
+        <label>目标金额</label>
+        <input type="number" id="goal-amount" placeholder="例如 10000">
+      </div>
+      <div class="input-group">
+        <label>已存金额</label>
+        <input type="number" id="saved-amount" placeholder="例如 3000">
+      </div>
+      <button onclick="updateGoal()">📈 更新进度</button>
+      <div id="goal-progress" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- 工资分配建议 + 理财格言 -->
+    <div class="card">
+      <h2>💡 工资分配建议</h2>
+      <ul>
+        <li>📌 必需品：40% - 60%</li>
+        <li>🎁 奖励自己：15% - 25%</li>
+        <li>🆘 应急备用：10% - 20%</li>
+      </ul>
+      <button class="ghost" onclick="nextQuote()">✨ 切换理财格言</button>
+      <div id="quote" class="quote">点击上方按钮，获取一句理财小智慧 🌱</div>
+    </div>
+
+    <!-- 理财笔记 -->
+    <div class="card">
+      <h2>
+        📝 理财笔记
+        <span class="right-actions">
+          <button class="danger" onclick="clearAllNotes()">🗑️ 批量删除</button>
+        </span>
+      </h2>
+      <div class="input-group">
+        <textarea id="note-input" placeholder="写下你的理财心得..."></textarea>
+      </div>
+      <button onclick="addNote()">💾 保存笔记</button>
+      <div id="notes" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <footer>🌱 小小记录，成就大大未来</footer>
+
+  <script>
+    // ====== 本地存储数据 ======
+    let dayRecords = JSON.parse(localStorage.getItem('dayRecords')) || [];
+    let monthRecords = JSON.parse(localStorage.getItem('monthRecords')) || [];
+    let notes = JSON.parse(localStorage.getItem('notes')) || [];
+    let goal = JSON.parse(localStorage.getItem('goal')) || { target: 0, saved: 0 };
+
+    // ====== 理财格言（5句，按钮切换）======
+    const quotes = [
+      "💡 钱不是省出来的，而是规划出来的。",
+      "🌱 存钱是给未来的自己写一封情书。",
+      "📊 投资自己，才是回报率最高的理财。",
+      "🍃 花钱要有趣，存钱要有力。",
+      "⏳ 今天的坚持，决定明天的自由。"
+    ];
+    let currentQuote = -1;
+    function nextQuote() {
+      currentQuote = (currentQuote + 1) % quotes.length;
+      document.getElementById("quote").textContent = quotes[currentQuote];
+    }
+
+    // ====== 日期时间显示 ======
+    function updateDateTime() {
+      const now = new Date();
+      const days = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")} ${days[now.getDay()]}`;
+      const timeStr = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")}`;
+      document.getElementById("datetime").innerHTML = `📆 ${dateStr}<br>⏰ ${timeStr}`;
+    }
+
+    // ====== 工具函数 ======
+    function nowStamp() {
+      const n = new Date();
+      return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")} ${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}`;
+    }
+
+    // ====== 日收支 ======
+    function addDayRecord() {
+      const type = document.getElementById('day-type').value;
+      const amount = parseFloat(document.getElementById('day-amount').value);
+      const desc = document.getElementById('day-desc').value.trim();
+      if (Number.isNaN(amount) || amount <= 0) return alert("请输入有效金额！");
+      dayRecords.push({ type, amount, desc, time: nowStamp() });
+      localStorage.setItem('dayRecords', JSON.stringify(dayRecords));
+      document.getElementById('day-amount').value = '';
+      document.getElementById('day-desc').value = '';
+      renderDayList(); updateDaySummary();
+    }
+    function editDay(i) {
+      const a = prompt("修改金额：", dayRecords[i].amount);
+      if (a === null) return;
+      const v = parseFloat(a);
+      if (Number.isNaN(v) || v <= 0) return alert("金额无效");
+      const d = prompt("修改备注：", dayRecords[i].desc ?? "");
+      dayRecords[i].amount = v;
+      dayRecords[i].desc = (d ?? "").trim();
+      localStorage.setItem('dayRecords', JSON.stringify(dayRecords));
+      renderDayList(); updateDaySummary();
+    }
+    function deleteDay(i) {
+      if (!confirm("确定删除这条记录吗？")) return;
+      dayRecords.splice(i, 1);
+      localStorage.setItem('dayRecords', JSON.stringify(dayRecords));
+      renderDayList(); updateDaySummary();
+    }
+    function clearAllDay() {
+      if (!dayRecords.length) return alert("暂无可删除的日收支记录。");
+      if (!confirm("确定要清空所有【日收支】记录吗？此操作不可撤销。")) return;
+      dayRecords = [];
+      localStorage.setItem('dayRecords', "[]");
+      renderDayList(); updateDaySummary();
+    }
+    function renderDayList() {
+      const box = document.getElementById('day-list');
+      box.innerHTML = '';
+      dayRecords.forEach((r, i) => {
+        const div = document.createElement('div');
+        div.className = 'entry';
+        div.innerHTML = `
+          <div class="entry-text">
+            ${r.type === "income" ? "💵 收入" : "💸 支出"} ${r.amount} 元 - ${r.desc || "无备注"}
+            <div class="meta">${r.time}</div>
+          </div>
+          <div>
+            <button onclick="editDay(${i})">✏️ 编辑</button>
+            <button class="danger" onclick="deleteDay(${i})">🗑️ 删除</button>
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+    function updateDaySummary() {
+      let income = 0, expense = 0;
+      dayRecords.forEach(r => { if (r.type === 'income') income += r.amount; else expense += r.amount; });
+      document.getElementById('day-summary').innerHTML = `
+        <div class="summary-item"><span>总收入：</span><span class="positive">${income.toFixed(2)}</span></div>
+        <div class="summary-item"><span>总支出：</span><span class="negative">${expense.toFixed(2)}</span></div>
+        <div class="summary-item"><span>结余：</span><span>${(income - expense).toFixed(2)}</span></div>
+      `;
+    }
+
+    // ====== 月收支 ======
+    function addMonthRecord() {
+      const type = document.getElementById('month-type').value;
+      const amount = parseFloat(document.getElementById('month-amount').value);
+      const desc = document.getElementById('month-desc').value.trim();
+      if (Number.isNaN(amount) || amount <= 0) return alert("请输入有效金额！");
+      monthRecords.push({ type, amount, desc, time: nowStamp() });
+      localStorage.setItem('monthRecords', JSON.stringify(monthRecords));
+      document.getElementById('month-amount').value = '';
+      document.getElementById('month-desc').value = '';
+      renderMonthList(); updateMonthSummary();
+    }
+    function editMonth(i) {
+      const a = prompt("修改金额：", monthRecords[i].amount);
+      if (a === null) return;
+      const v = parseFloat(a);
+      if (Number.isNaN(v) || v <= 0) return alert("金额无效");
+      const d = prompt("修改备注：", monthRecords[i].desc ?? "");
+      monthRecords[i].amount = v;
+      monthRecords[i].desc = (d ?? "").trim();
+      localStorage.setItem('monthRecords', JSON.stringify(monthRecords));
+      renderMonthList(); updateMonthSummary();
+    }
+    function deleteMonth(i) {
+      if (!confirm("确定删除这条记录吗？")) return;
+      monthRecords.splice(i, 1);
+      localStorage.setItem('monthRecords', JSON.stringify(monthRecords));
+      renderMonthList(); updateMonthSummary();
+    }
+    function clearAllMonth() {
+      if (!monthRecords.length) return alert("暂无可删除的月收支记录。");
+      if (!confirm("确定要清空所有【月收支】记录吗？此操作不可撤销。")) return;
+      monthRecords = [];
+      localStorage.setItem('monthRecords', "[]");
+      renderMonthList(); updateMonthSummary();
+    }
+    function renderMonthList() {
+      const box = document.getElementById('month-list');
+      box.innerHTML = '';
+      monthRecords.forEach((r, i) => {
+        const div = document.createElement('div');
+        div.className = 'entry';
+        div.innerHTML = `
+          <div class="entry-text">
+            ${r.type === "income" ? "💵 收入" : "💸 支出"} ${r.amount} 元 - ${r.desc || "无备注"}
+            <div class="meta">${r.time}</div>
+          </div>
+          <div>
+            <button onclick="editMonth(${i})">✏️ 编辑</button>
+            <button class="danger" onclick="deleteMonth(${i})">🗑️ 删除</button>
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+    function updateMonthSummary() {
+      let income = 0, expense = 0;
+      monthRecords.forEach(r => { if (r.type === 'income') income += r.amount; else expense += r.amount; });
+      document.getElementById('month-summary').innerHTML = `
+        <div class="summary-item"><span>总收入：</span><span class="positive">${income.toFixed(2)}</span></div>
+        <div class="summary-item"><span>总支出：</span><span class="negative">${expense.toFixed(2)}</span></div>
+        <div class="summary-item"><span>结余：</span><span>${(income - expense).toFixed(2)}</span></div>
+      `;
+    }
+
+    // ====== 存钱计划 ======
+    function updateGoal() {
+      const target = parseFloat(document.getElementById('goal-amount').value);
+      const saved = parseFloat(document.getElementById('saved-amount').value);
+      if (Number.isNaN(target) || target <= 0) return alert("请输入有效目标金额！");
+      goal = { target, saved: Number.isNaN(saved) ? 0 : saved };
+      localStorage.setItem('goal', JSON.stringify(goal));
+      renderGoal();
+    }
+    function renderGoal() {
+      if (goal.target <= 0) { document.getElementById('goal-progress').innerHTML = ''; return; }
+      const percent = Math.min(((goal.saved / goal.target) * 100).toFixed(1), 100);
+      document.getElementById('goal-progress').innerHTML = `
+        🎯 目标：${goal.target} 元<br>
+        💰 已存：${goal.saved} 元<br>
+        📊 进度：${percent}%`;
+    }
+
+    // ====== 笔记 ======
+    function addNote() {
+      const txt = document.getElementById('note-input').value.trim();
+      if (!txt) return alert("请输入内容！");
+      notes.push({ text: txt, time: nowStamp() });
+      localStorage.setItem('notes', JSON.stringify(notes));
+      document.getElementById('note-input').value = '';
+      renderNotes();
+    }
+    function editNote(i) {
+      const t = prompt("修改笔记内容：", notes[i].text);
+      if (t === null) return;
+      const nt = t.trim();
+      if (!nt) return alert("内容不能为空");
+      notes[i].text = nt;
+      localStorage.setItem('notes', JSON.stringify(notes));
+      renderNotes();
+    }
+    function deleteNote(i) {
+      if (!confirm("确定要删除这条笔记吗？")) return;
+      notes.splice(i, 1);
+      localStorage.setItem('notes', JSON.stringify(notes));
+      renderNotes();
+    }
+    function clearAllNotes() {
+      if (!notes.length) return alert("暂无可删除的笔记。");
+      if (!confirm("确定要清空所有【理财笔记】吗？此操作不可撤销。")) return;
+      notes = [];
+      localStorage.setItem('notes', "[]");
+      renderNotes();
+    }
+    function renderNotes() {
+      const box = document.getElementById('notes');
+      box.innerHTML = '';
+      notes.forEach((n, i) => {
+        const div = document.createElement('div');
+        div.className = 'entry';
+        div.innerHTML = `
+          <div class="entry-text">
+            ${n.text}
+            <div class="meta">${n.time}</div>
+          </div>
+          <div>
+            <button onclick="editNote(${i})">✏️ 编辑</button>
+            <button class="danger" onclick="deleteNote(${i})">🗑️ 删除</button>
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    // ====== 初始化 ======
+    function init() {
+      renderDayList(); updateDaySummary();
+      renderMonthList(); updateMonthSummary();
+      renderGoal(); renderNotes();
+      updateDateTime(); setInterval(updateDateTime, 1000);
+    }
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>
